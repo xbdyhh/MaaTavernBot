@@ -1,0 +1,29 @@
+name: Build MaaTavernBot for Windows
+on:
+  push:
+    branches: [build/windows-v1.7.1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt PySide6 pyinstaller
+      - name: Check GUI imports
+        run: python -c "import gui, bot.phase_detector, bot.game_bot, cv2; from maa.toolkit import Toolkit"
+      - name: Package the GUI
+        run: python -m PyInstaller --noconfirm --onedir --windowed --name MaaTavernBot --collect-all maa --add-data "resource;resource" --icon resource/app_icon.ico gui.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MaaTavernBot-Windows-x64
+          path: dist/MaaTavernBot/
+          if-no-files-found: error
